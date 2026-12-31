@@ -1,0 +1,9 @@
+**/node_modules/
+**/dist/
+**/.env
+**/.env.*
+**/.vercel/
+**/coverage/
+**/.DS_Store
+backend/tests/
+backend/CHECKPOINT.md

@@ -1,0 +1,19 @@
+name: ai-helpdesk-agent
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: helpdesk
+      POSTGRES_USER: helpdesk
+      POSTGRES_PASSWORD: helpdesk_local
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - helpdesk_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helpdesk -d helpdesk"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  helpdesk_data:
