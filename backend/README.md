@@ -1,19 +1,18 @@
 # AI Helpdesk Agent — backend
 
-A stateful IT support agent built with Express, TypeScript, LangChain, LangGraph, NVIDIA NIM and PostgreSQL/pgvector. The five included fictional guides are the initial knowledge base.
+A stateful IT support agent built with Express, TypeScript, LangChain, LangGraph, NVIDIA Nemotron, Gemini embeddings, and PostgreSQL/pgvector. The five included fictional guides are the initial knowledge base.
+
+[Live application](https://ai-support-assistant-ebon.vercel.app/) · [API health](https://ai-support-assistant-ebon.vercel.app/health) · [Project architecture](../docs/architecture.md) · [Deployment guide](../docs/deployment.md)
 
 ## Run locally
 
-Requirements: Node.js 24, Docker Desktop, one NVIDIA developer API key.
+Requirements: Node.js 24, Docker Desktop, an NVIDIA chat API key, and a Gemini embedding API key for the production-equivalent configuration.
 
 From the backend directory:
 
 ```sh
 npm ci
-cp .env.example .env  # only if .env does not already exist
-docker compose up -d --wait
-npm run db:migrate
-npm run dev
+test -f .env || cp .env.example .env
 ```
 
 Edit `.env` and configure the NVIDIA chat key using a developer key from https://build.nvidia.com/. The chat model defaults to `nvidia/nemotron-3.5-lightning-30b-a3b`.
@@ -24,11 +23,16 @@ Choose the embedding provider independently:
 
 Gemini uses the synchronous batch embedding API for document chunks and the single-content API for each query. The embedding model is persisted with every document index; switching models requires re-indexing. Existing PDF citations remain accessible. Both providers generate 1120-dimensional vectors compatible with the current PostgreSQL schema. Configure the same provider and model in local development and deployment to reuse indexed vectors. Restart after configuration changes.
 
+After configuring `.env`, start the database, apply the schema, seed the knowledge base and run the API.
+
 ```sh
+docker compose up -d --wait
+npm run db:migrate
 npm run rag:seed
+npm run dev
 ```
 
-Seeding indexes all files in `knowledge-base/`; repeating the command does not duplicate content. It uses 1120-dimensional vectors with model-appropriate query and document formats. The embedding model can be changed to a model supporting the same dimension, then the documents must be indexed again. The chat model is configurable independently.
+Seeding extracts page-numbered text from the files in `knowledge-base/` using unpdf, splits it into chunks and embeds the chunks. Repeating the command reuses indexed content. It uses 1120-dimensional vectors with model-appropriate query and document formats. The embedding model can be changed to a model supporting the same dimension, then the documents must be indexed again. The chat model is configurable independently.
 
 The local database listens on 127.0.0.1:55432 and persists in a Docker volume. The API listens on 127.0.0.1:4000. Stop the database with `docker compose stop` and resume with `docker compose up -d`.
 
@@ -109,22 +113,19 @@ RUN_DB_TESTS=1 npm test
 npm run test:live  # uses the configured NVIDIA chat model and seeded documents when available
 ```
 
-Unit tests cover PDF ingestion and the graph's RAG, routing, memory and approval behavior. Integration tests use the real Docker database and a controlled test model endpoint. The live NVIDIA model is separately exercised by the demo once a key is configured.
+Unit tests cover PDF ingestion and the graph's RAG, routing, memory and approval behavior. Integration tests use the real Docker database and a controlled test model endpoint. The live smoke test uses the configured NVIDIA chat model, the active embedding provider and the seeded documents. All 15 tests passed with the local database integration enabled.
 
-For later deployment, the application uses a PostgreSQL connection URL (including SSL settings supplied by the host) and a configurable frontend origin. Production authentication and hosting configuration are part of the later deployment stage.
-
-
-## Deployment with Neon
+## Production deployment with Neon
 
 Keep local `.env` for the Docker database. Store cloud credentials separately during setup, and add the following server-side environment variables to Vercel:
 
 - `DATABASE_URL`: pooled Neon connection URL
-- `DATABASE_DIRECT_URL`: direct Neon connection URL (for migrations and session advisory locks)
+- `DATABASE_URL_UNPOOLED`: direct Neon connection URL (for migrations and session advisory locks). `DATABASE_DIRECT_URL` is also supported.
 - `NVIDIA_CHAT_API_KEY` and `NVIDIA_CHAT_MODEL`
 - `EMBEDDING_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-2`
 
-Initialize the cloud schema and LangGraph checkpoint tables with `npm run db:migrate` while pointing both database variables at the cloud database. Do not overwrite the local database environment when preparing the cloud deployment.
+From the repository root, run `neon deploy` with the Neon project linked, then run `npm run neon:prepare`. The preparation script reads the cloud URLs from root `.env.local`, applies the cloud schema and LangGraph migrations, and runs `rag:transfer` using the local database as its source. It reuses previously generated embeddings and copies only shared guides. Local and cloud credentials remain separate.
 
-To copy only already-indexed shared knowledge from the local database, set `DEPLOY_DATABASE_URL` to the initialized cloud database's direct URL and run `npm run rag:transfer` with the local `DATABASE_URL` and selected embedding model. This operation reuses vectors and safely skips previously transferred guides.
+The deployed Express app is exported from `src/app.ts` and hosted alongside the Vite frontend on Vercel Services. The database uses pooled connections at runtime and direct connections for migrations and advisory locks. See the [deployment guide](../docs/deployment.md) for the complete workflow.
 
 The API publishes the upload size limit in `/health`; it defaults to 10 MiB locally and 4 MiB on Vercel to fit the default function request limit. Specify `PDF_UPLOAD_MAX_BYTES` only if the deployment accepts a different limit.

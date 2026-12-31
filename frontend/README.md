@@ -2,6 +2,8 @@
 
 React, TypeScript, Vite, Tailwind CSS, TanStack Query and Lucide icons.
 
+[Live application](https://ai-support-assistant-ebon.vercel.app/) · [Project architecture](../docs/architecture.md) · [Backend API](../backend/README.md)
+
 ## Run locally
 
 Start PostgreSQL and the Express backend from the backend directory, then:
@@ -11,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Vite forwards /api and /health to the backend at 127.0.0.1:4000. For later deployment configure VITE_API_URL using .env.example.
+Open [http://localhost:5173](http://localhost:5173). Vite forwards `/api` and `/health` to the backend at `127.0.0.1:4000`. In the production Vercel configuration, both services share an origin and `VITE_API_URL` stays empty.
 
 ## Features
 
@@ -20,7 +22,7 @@ Open http://localhost:5173. Vite forwards /api and /health to the backend at 127
 - Support ticket list, search, details and links to their originating conversations.
 - Knowledge base with upload/indexing feedback, PDF retrieval, document search and page-aware citation previews.
 
-The backend session token is scoped to this browser's local demo workspace. No NVIDIA credential is used or stored by this frontend.
+The backend session token identifies this browser's demo workspace. NVIDIA, Gemini and database credentials are configured on the server.
 
 ## Source organization
 
@@ -32,4 +34,4 @@ The backend session token is scoped to this browser's local demo workspace. No N
 - types: backend response contracts
 - styles: design tokens and responsive styles, alongside Tailwind
 
-Use npm run build to check TypeScript and create the production bundle.
+Use `npm run build` to check TypeScript and create the production bundle. See the [deployment guide](../docs/deployment.md) for the Vercel configuration and production verification steps.
