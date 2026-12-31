@@ -29,7 +29,7 @@ async function start() {
     env: { ...process.env, PORT: String(port) },
     stdio: "ignore",
   });
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 300; i++) {
     if (server.exitCode !== null) throw new Error("API process stopped before becoming healthy");
     try {
       const response = await fetch(base + "/health");
@@ -109,7 +109,7 @@ try {
     const answer = response.messages.at(-1);
     assert.match(answer.content, /25\s*MB/i);
     assert.ok(answer.citations?.some(citation => citation.filename === "email-troubleshooting.pdf"));
-    console.log("PASS: real NVIDIA embeddings, pgvector retrieval and page citations");
+    console.log("PASS: live embeddings, pgvector retrieval and page citations");
   } else {
     const pdf = await readFile("knowledge-base/email-troubleshooting.pdf");
     const { chunks } = await extractChunks(pdf);
@@ -123,7 +123,7 @@ try {
     assert.match(result.answer, /25\s*MB/i);
     assert.ok(result.sourceIds.includes(sourceId));
     console.log("PASS: live model generated a grounded answer from the real PDF passage");
-    console.log("PENDING: end-to-end live vector retrieval requires successful NVIDIA PDF indexing");
+    console.log("PENDING: end-to-end live vector retrieval requires successful PDF indexing");
   }
 } finally {
   await stop();

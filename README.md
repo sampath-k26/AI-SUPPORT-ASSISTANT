@@ -54,8 +54,8 @@ The five included PDFs contain fictional demo policies. Document checksums and e
 
 Deploy the repository as one Vercel project using the included Services configuration. The React frontend and Express backend are built separately and served at the same origin.
 
-Configure a persistent Neon PostgreSQL database and add its pooled `DATABASE_URL` and direct `DATABASE_DIRECT_URL` to Vercel. Use the direct connection for migrations and advisory locks. Add the NVIDIA chat key and Gemini embedding key as backend secrets, plus `EMBEDDING_PROVIDER=gemini` and `GEMINI_EMBEDDING_MODEL=gemini-embedding-2`.
+Configure a persistent Neon PostgreSQL database and add its pooled `DATABASE_URL` and direct `DATABASE_URL_UNPOOLED` (or `DATABASE_DIRECT_URL`) to Vercel. Use the direct connection for migrations and advisory locks. Add the NVIDIA chat key and Gemini embedding key as backend secrets, plus `EMBEDDING_PROVIDER=gemini` and `GEMINI_EMBEDDING_MODEL=gemini-embedding-2`.
 
-Initialize the deployment database using the backend migration command against the remote database. You can reuse local vectors by running `npm run rag:transfer` with `DEPLOY_DATABASE_URL` set to the initialized deployment database. It transfers the shared guides and vectors only; local sessions, user memory, and tickets stay local.
+With the Neon CLI linked to the intended branch, run `neon deploy` to populate the ignored root `.env.local`, then run `npm run neon:prepare` from the project root. It initializes the deployment schema and transfers the locally indexed vectors. It transfers the shared guides and vectors only; local sessions, user memory, and tickets stay local.
 
 See [backend documentation](backend/README.md) and [frontend documentation](frontend/README.md) for API details and development commands.

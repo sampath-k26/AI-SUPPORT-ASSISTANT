@@ -6,3 +6,8 @@
 **/.vercel/
 **/coverage/
 **/.DS_Store
+.neon
+node_modules/
+.env.local
+.vercel
+.env*
