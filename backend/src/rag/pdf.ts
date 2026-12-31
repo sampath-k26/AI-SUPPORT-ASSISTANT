@@ -1,4 +1,4 @@
-import { PDFParse } from "pdf-parse";
+import { extractText, getDocumentProxy } from "unpdf";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { HttpError } from "../middleware/errors.js";
 
@@ -8,25 +8,26 @@ const splitter = new RecursiveCharacterTextSplitter({ chunkSize: 900, chunkOverl
 
 export async function extractChunks(buffer: Buffer) {
   if (buffer.subarray(0, 5).toString() !== "%PDF-") throw new HttpError(400, "Upload a valid PDF");
-  const parser = new PDFParse({ data: new Uint8Array(buffer) });
+  let document: Awaited<ReturnType<typeof getDocumentProxy>> | undefined;
   try {
-    const result = await parser.getText();
+    document = await getDocumentProxy(new Uint8Array(buffer));
+    if (document.numPages > 100) throw new HttpError(400, "PDF must contain at most 100 pages");
+    const result = await extractText(document, { mergePages: false });
     const chunks: PageChunk[] = [];
-    if (result.total > 100) throw new HttpError(400, "PDF must contain at most 100 pages");
-    for (const page of result.pages) {
-      const text = page.text.trim();
+    for (const [pageIndex, pageText] of result.text.entries()) {
+      const text = pageText.trim();
       if (!text) continue;
       const parts = await splitter.splitText(text);
       for (const [position, part] of parts.entries()) {
-        if (part.trim()) chunks.push({ page: page.num, position, text: part });
+        if (part.trim()) chunks.push({ page: pageIndex + 1, position, text: part });
       }
     }
     if (!chunks.length) throw new HttpError(400, "PDF contains no extractable text");
-    return { pageCount: result.total, chunks };
+    return { pageCount: result.totalPages, chunks };
   } catch (error) {
     if (error instanceof HttpError) throw error;
     throw new HttpError(400, "Could not extract text from the PDF");
   } finally {
-    await parser.destroy();
+    await document?.loadingTask.destroy();
   }
 }

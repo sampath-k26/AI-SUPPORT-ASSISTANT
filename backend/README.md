@@ -4,7 +4,7 @@ A stateful IT support agent built with Express, TypeScript, LangChain, LangGraph
 
 ## Run locally
 
-Requirements: Node.js 22+, Docker Desktop, one NVIDIA developer API key.
+Requirements: Node.js 24, Docker Desktop, one NVIDIA developer API key.
 
 From the backend directory:
 
